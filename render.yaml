@@ -2,7 +2,7 @@
 # Dashboard: New → Blueprint → connect this repo
 services:
   - type: web
-    name: rightpick-assessment
+    name: stroke-check
     runtime: static
     plan: free
     buildCommand: npm install && npm run build

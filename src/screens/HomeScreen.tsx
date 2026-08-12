@@ -90,9 +90,11 @@ export function HomeScreen({ navigation }: Props) {
             <View style={styles.topRightSpacer} />
           </View>
 
-          <Text style={[styles.bannerEyebrow, labelWeight(lang)]}>
-            {t('headerTag')}
-          </Text>
+          {t('headerTitle').startsWith(t('headerTag')) ? null : (
+            <Text style={[styles.bannerEyebrow, labelWeight(lang)]}>
+              {t('headerTag')}
+            </Text>
+          )}
           <Text style={[styles.bannerTitle, titleWeight(lang)]}>
             {t('headerTitle')}
           </Text>

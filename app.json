@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "RightPick",
-    "slug": "RightPick",
+    "name": "StrokeCheck",
+    "slug": "StrokeCheck",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,8 +14,9 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "RightPick needs camera access to analyze tongue posture for stroke assessment.",
-        "NSMicrophoneUsageDescription": "RightPick needs microphone access to record speech for pronunciation evaluation."
+        "CFBundleDisplayName": "StrokeCheck",
+        "NSCameraUsageDescription": "StrokeCheck needs camera access to analyze tongue posture for stroke assessment.",
+        "NSMicrophoneUsageDescription": "StrokeCheck needs microphone access to record speech for pronunciation evaluation."
       }
     },
     "android": {
@@ -35,14 +36,17 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "name": "StrokeCheck",
+      "shortName": "StrokeCheck",
+      "description": "Quick daily tongue motor and speech screening"
     },
     "plugins": [
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow RightPick to access your camera for tongue analysis during stroke assessment.",
-          "microphonePermission": "Allow RightPick to access your microphone for speech pronunciation tests.",
+          "cameraPermission": "Allow StrokeCheck to access your camera for tongue analysis during stroke assessment.",
+          "microphonePermission": "Allow StrokeCheck to access your microphone for speech pronunciation tests.",
           "recordAudioAndroid": true,
           "barcodeScannerEnabled": false
         }
@@ -50,7 +54,7 @@
       [
         "expo-av",
         {
-          "microphonePermission": "Allow RightPick to access your microphone for speech pronunciation evaluation."
+          "microphonePermission": "Allow StrokeCheck to access your microphone for speech pronunciation evaluation."
         }
       ]
     ]

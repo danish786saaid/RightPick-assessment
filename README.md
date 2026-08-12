@@ -1,4 +1,4 @@
-# RightPick Assessment
+# StrokeCheck
 
 Stroke Assessment & Speech Rehab **prototype** built with Expo / React Native.
 
@@ -6,7 +6,7 @@ Bilingual (EN / 繁) dark clinical UI. Analysis and scoring are placeholders rea
 
 ## Features
 
-- **Home** — Stroke Health Check dashboard with Tongue + Speech modules
+- **Home** — StrokeCheck dashboard with Tongue + Speech modules
 - **Tongue Movement Analysis** — front camera, oval guide, analysis result card
 - **Speech & Pronunciation** — phrase prompts, mic recording, accuracy feedback
 - **i18n** — `EN | 繁` language toggle

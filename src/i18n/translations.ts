@@ -8,8 +8,8 @@ export type Lang = 'en' | 'zh';
 export const translations = {
   en: {
     // Home banner
-    headerTag: 'RIGHTPICK',
-    headerTitle: 'Stroke Health Check',
+    headerTag: 'StrokeCheck',
+    headerTitle: 'StrokeCheck',
     headerSubtitle: 'Quick daily tongue motor & speech screening',
     badgeReady: 'Ready',
     sectionTitle: 'ASSESSMENT MODULES',
@@ -86,8 +86,8 @@ export const translations = {
     goBack: 'Go back',
   },
   zh: {
-    headerTag: 'RIGHTPICK',
-    headerTitle: '中風健康評估',
+    headerTag: 'StrokeCheck',
+    headerTitle: 'StrokeCheck 中風健康檢測',
     headerSubtitle: '快速每日舌頭運動與語言能力評估',
     badgeReady: '準備就緒',
     sectionTitle: '評估項目',

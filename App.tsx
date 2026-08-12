@@ -5,7 +5,7 @@ import { LanguageProvider } from './src/i18n/LanguageContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 /**
- * RightPick — Stroke Assessment & Speech Rehab Prototype
+ * StrokeCheck — Stroke Assessment & Speech Rehab Prototype
  *
  * Entry point. Feature screens live under `src/screens`.
  * Mock ML services (swap for real APIs) live under `src/services`.
