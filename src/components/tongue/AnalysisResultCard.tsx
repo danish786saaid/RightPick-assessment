@@ -1,44 +1,53 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../theme/colors';
+import { colors, layout } from '../../theme/colors';
 import { typography } from '../../theme/typography';
+import { useI18n } from '../../i18n/LanguageContext';
 import type { TongueAnalysisResult } from '../../types/analysis';
 
 interface AnalysisResultCardProps {
   result: TongueAnalysisResult;
 }
 
-/**
- * Placeholder result UI for tongue analysis.
- * Swap copy / add charts when real findings arrive from the API.
- */
 export function AnalysisResultCard({ result }: AnalysisResultCardProps) {
+  const { t } = useI18n();
   const isNormal = result.verdict === 'normal';
   const tone = isNormal
-    ? { bg: colors.successMuted, accent: colors.success, label: 'Normal' }
+    ? { bg: colors.successMuted, accent: colors.success }
     : result.verdict === 'check_recommended'
-      ? {
-          bg: colors.warningMuted,
-          accent: colors.warning,
-          label: 'Check Recommended',
-        }
-      : {
-          bg: colors.backgroundAlt,
-          accent: colors.textSecondary,
-          label: 'Inconclusive',
-        };
+      ? { bg: colors.warningMuted, accent: colors.warning }
+      : { bg: colors.backgroundAlt, accent: colors.textSecondary };
+
+  const summary = isNormal
+    ? t('verdictNormal')
+    : result.verdict === 'check_recommended'
+      ? t('verdictCheck')
+      : result.summary;
+
+  const notes =
+    result.findings?.notes?.map((note) => {
+      // Map known English notes to translated keys when possible.
+      if (note.includes('centered')) return t('noteCentered');
+      if (note.includes('unilateral')) return t('noteNoWeakness');
+      if (note.includes('deviation')) return t('noteDeviation');
+      if (note.includes('clinician') || note.includes('review'))
+        return t('noteReview');
+      return note;
+    }) ?? [];
 
   return (
     <View style={[styles.card, { backgroundColor: tone.bg }]}>
-      <Text style={[styles.label, { color: tone.accent }]}>Result</Text>
-      <Text style={styles.summary}>{result.summary}</Text>
+      <Text style={[styles.label, { color: tone.accent }]}>
+        {t('resultLabel')}
+      </Text>
+      <Text style={styles.summary}>{summary}</Text>
       <Text style={styles.meta}>
-        Confidence {(result.confidence * 100).toFixed(0)}% ·{' '}
+        {t('confidenceLabel')} {(result.confidence * 100).toFixed(0)}% ·{' '}
         {new Date(result.analyzedAt).toLocaleTimeString()}
       </Text>
-      {result.findings?.notes?.length ? (
+      {notes.length ? (
         <View style={styles.notes}>
-          {result.findings.notes.map((note) => (
+          {notes.map((note) => (
             <Text key={note} style={styles.note}>
               • {note}
             </Text>
@@ -51,9 +60,11 @@ export function AnalysisResultCard({ result }: AnalysisResultCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: layout.radius,
+    padding: 18,
     gap: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   label: {
     ...typography.label,

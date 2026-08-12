@@ -1,17 +1,16 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../theme/colors';
+import { colors, layout } from '../../theme/colors';
 import { typography } from '../../theme/typography';
+import { useI18n } from '../../i18n/LanguageContext';
 import type { SpeechEvaluationResult } from '../../types/analysis';
 
 interface EvaluationResultCardProps {
   result: SpeechEvaluationResult;
 }
 
-/**
- * Mock evaluation output — accuracy % + coaching feedback.
- */
 export function EvaluationResultCard({ result }: EvaluationResultCardProps) {
+  const { t } = useI18n();
   const tone =
     result.accuracyPercent >= 85
       ? { bg: colors.successMuted, accent: colors.success }
@@ -19,15 +18,24 @@ export function EvaluationResultCard({ result }: EvaluationResultCardProps) {
         ? { bg: colors.warningMuted, accent: colors.warning }
         : { bg: colors.dangerMuted, accent: colors.danger };
 
+  const feedback =
+    result.accuracyPercent >= 90
+      ? t('feedbackExcellent')
+      : result.accuracyPercent >= 75
+        ? t('feedbackGood')
+        : t('feedbackPractice');
+
   return (
     <View style={[styles.card, { backgroundColor: tone.bg }]}>
-      <Text style={[styles.label, { color: tone.accent }]}>Evaluation</Text>
+      <Text style={[styles.label, { color: tone.accent }]}>
+        {t('evaluationLabel')}
+      </Text>
       <Text style={styles.score}>{result.accuracyPercent}%</Text>
-      <Text style={styles.scoreCaption}>Pronunciation accuracy</Text>
+      <Text style={styles.scoreCaption}>{t('accuracyCaption')}</Text>
       <View style={styles.divider} />
-      <Text style={styles.feedback}>{result.feedback}</Text>
+      <Text style={styles.feedback}>{feedback}</Text>
       <Text style={styles.meta}>
-        For “{result.phrase}” · {new Date(result.evaluatedAt).toLocaleTimeString()}
+        “{result.phrase}” · {new Date(result.evaluatedAt).toLocaleTimeString()}
       </Text>
     </View>
   );
@@ -35,15 +43,17 @@ export function EvaluationResultCard({ result }: EvaluationResultCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 18,
+    borderRadius: layout.radius,
+    padding: 20,
     gap: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   label: {
     ...typography.label,
   },
   score: {
-    fontSize: 40,
+    fontSize: 44,
     fontWeight: '800',
     color: colors.text,
     letterSpacing: -1,
@@ -54,8 +64,8 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.08)',
-    marginVertical: 10,
+    backgroundColor: colors.border,
+    marginVertical: 12,
   },
   feedback: {
     ...typography.body,

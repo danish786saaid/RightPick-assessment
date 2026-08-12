@@ -1,70 +1,92 @@
 import React, { forwardRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
-import { colors } from '../../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, layout } from '../../theme/colors';
 import { typography } from '../../theme/typography';
+import { useI18n } from '../../i18n/LanguageContext';
 import { PrimaryButton } from '../common/PrimaryButton';
 
 interface CameraPreviewProps {
-  /** Prefer front camera for self tongue assessment. */
   facing?: CameraType;
-  /** When false, render a dimmed placeholder instead of live preview. */
   active?: boolean;
+  onPermissionChange?: (granted: boolean) => void;
 }
 
 /**
- * Live camera preview wrapper.
- *
- * Uses `expo-camera` CameraView + permission hook.
- * Parent screens can take photos via the forwarded ref:
- *   const photo = await cameraRef.current?.takePictureAsync(...)
- *
- * TODO (ML): pass frames / stills into tongueAnalysis service.
+ * Live camera preview with floating permission card over dimmed backdrop.
  */
 export const CameraPreview = forwardRef<CameraView, CameraPreviewProps>(
-  function CameraPreview({ facing = 'front', active = true }, ref) {
+  function CameraPreview(
+    { facing = 'front', active = true, onPermissionChange },
+    ref
+  ) {
     const [permission, requestPermission] = useCameraPermissions();
+    const { t } = useI18n();
 
-    if (!permission) {
-      return (
-        <View style={[styles.container, styles.centered]}>
-          <Text style={styles.message}>Checking camera permission…</Text>
-        </View>
-      );
-    }
+    React.useEffect(() => {
+      if (permission) {
+        onPermissionChange?.(permission.granted);
+      }
+    }, [permission, onPermissionChange]);
 
-    if (!permission.granted) {
-      return (
-        <View style={[styles.container, styles.centered, styles.permissionPad]}>
-          <Text style={styles.message}>
-            Camera access is required for tongue analysis.
-          </Text>
-          <PrimaryButton
-            label="Grant Camera Access"
-            onPress={requestPermission}
-            accessibilityHint="Opens the system permission dialog for camera"
-          />
-        </View>
-      );
-    }
-
-    if (!active) {
-      return (
-        <View style={[styles.container, styles.centered]}>
-          <Text style={styles.message}>Camera paused</Text>
-        </View>
-      );
-    }
+    const checking = !permission;
+    const denied = permission && !permission.granted;
 
     return (
       <View style={styles.container}>
-        <CameraView
-          ref={ref}
-          style={StyleSheet.absoluteFill}
-          facing={facing}
-          mirror={facing === 'front'}
-          mode="picture"
-        />
+        {permission?.granted && active ? (
+          <CameraView
+            ref={ref}
+            style={StyleSheet.absoluteFill}
+            facing={facing}
+            mirror={facing === 'front'}
+            mode="picture"
+          />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, styles.placeholder]}>
+            <Ionicons
+              name="camera-outline"
+              size={52}
+              color="rgba(72, 202, 228, 0.35)"
+            />
+          </View>
+        )}
+
+        {(checking || denied) && (
+          <View style={styles.permissionLayer}>
+            <View style={styles.blurBackdrop} />
+            <View style={styles.permissionCard}>
+              <View style={styles.permissionIcon}>
+                <Ionicons
+                  name="videocam-outline"
+                  size={28}
+                  color={colors.primaryLight}
+                />
+              </View>
+              <Text style={styles.permissionTitle}>
+                {checking ? t('cameraChecking') : t('cameraModalTitle')}
+              </Text>
+              <Text style={styles.permissionBody}>
+                {checking ? t('cameraCheckingDesc') : t('cameraModalDesc')}
+              </Text>
+              {denied ? (
+                <PrimaryButton
+                  label={t('grantCameraAccess')}
+                  onPress={requestPermission}
+                  accessibilityHint={t('grantCameraAccess')}
+                  style={styles.permissionCta}
+                />
+              ) : null}
+            </View>
+          </View>
+        )}
+
+        {permission?.granted && !active ? (
+          <View style={[StyleSheet.absoluteFill, styles.paused]}>
+            <Text style={styles.pausedText}>{t('cameraPaused')}</Text>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -73,22 +95,69 @@ export const CameraPreview = forwardRef<CameraView, CameraPreviewProps>(
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B1220',
+    backgroundColor: '#070D1C',
     overflow: 'hidden',
-    borderRadius: 20,
   },
-  centered: {
+  placeholder: {
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#070D1C',
   },
-  permissionPad: {
+  permissionLayer: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 24,
-    gap: 16,
+    zIndex: 20,
   },
-  message: {
-    ...typography.body,
-    color: colors.textOnPrimary,
+  blurBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
+  },
+  permissionCard: {
+    width: '100%',
+    maxWidth: 320,
+    backgroundColor: colors.surface,
+    borderRadius: layout.radius,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
+  permissionIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(72, 202, 228, 0.35)',
+  },
+  permissionTitle: {
+    ...typography.subtitle,
+    fontWeight: '700',
+    color: colors.text,
     textAlign: 'center',
-    opacity: 0.9,
+  },
+  permissionBody: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  permissionCta: {
+    alignSelf: 'stretch',
+    marginTop: 8,
+  },
+  paused: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.overlay,
+  },
+  pausedText: {
+    ...typography.subtitle,
+    color: colors.text,
   },
 });

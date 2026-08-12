@@ -1,0 +1,21 @@
+# Render Blueprint — static web export of the Expo app
+# Dashboard: New → Blueprint → connect this repo
+services:
+  - type: web
+    name: rightpick-assessment
+    runtime: static
+    plan: free
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      # SPA fallback for client-side React Navigation routes
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: sameorigin
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

@@ -20,11 +20,11 @@ interface PrimaryButtonProps {
   variant?: ButtonVariant;
   style?: StyleProp<ViewStyle>;
   accessibilityHint?: string;
+  compact?: boolean;
 }
 
 /**
- * Shared CTA used across assessment screens.
- * `loading` shows an inline spinner and disables press.
+ * Shared CTA — teal primary for dark clinical surfaces.
  */
 export function PrimaryButton({
   label,
@@ -34,6 +34,7 @@ export function PrimaryButton({
   variant = 'primary',
   style,
   accessibilityHint,
+  compact = false,
 }: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
   const palette = VARIANT_STYLES[variant];
@@ -48,6 +49,7 @@ export function PrimaryButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
+        compact && styles.compact,
         { backgroundColor: palette.bg, borderColor: palette.border },
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
@@ -74,29 +76,34 @@ const VARIANT_STYLES: Record<
   },
   secondary: {
     bg: colors.primaryMuted,
-    text: colors.primaryDark,
-    border: colors.primaryMuted,
+    text: colors.primaryLight,
+    border: 'transparent',
   },
   danger: {
     bg: colors.recording,
-    text: colors.textOnPrimary,
+    text: colors.text,
     border: colors.recording,
   },
   ghost: {
     bg: 'transparent',
-    text: colors.primary,
-    border: colors.border,
+    text: colors.primaryLight,
+    border: colors.borderStrong,
   },
 };
 
 const styles = StyleSheet.create({
   base: {
     minHeight: 52,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  compact: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 14,
   },
   label: {
     ...typography.subtitle,
@@ -107,6 +114,6 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 });

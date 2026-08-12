@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { HomeScreen } from '../screens/HomeScreen';
 import { TongueAnalysisScreen } from '../screens/TongueAnalysisScreen';
@@ -9,37 +9,37 @@ import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const navTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.text,
+    primary: colors.primary,
+    border: colors.border,
+  },
+};
+
 /**
- * App navigation shell.
- * Keep routes thin — screens own feature logic and ML hooks.
+ * App navigation — dark clinical theme, in-frame headers.
  */
 export function RootNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         initialRouteName="Home"
         screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.primaryDark,
-          headerTitleStyle: { fontWeight: '700', color: colors.text },
-          headerShadowVisible: false,
+          headerShown: false,
           contentStyle: { backgroundColor: colors.background },
+          animation: 'slide_from_right',
         }}
       >
-        <Stack.Screen
-          name="Home"
-          component={HomeScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="TongueAnalysis"
-          component={TongueAnalysisScreen}
-          options={{ title: 'Tongue Analysis' }}
-        />
+        <Stack.Screen name="Home" component={HomeScreen} />
+        <Stack.Screen name="TongueAnalysis" component={TongueAnalysisScreen} />
         <Stack.Screen
           name="SpeechPronunciation"
           component={SpeechPronunciationScreen}
-          options={{ title: 'Speech Test' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LanguageProvider } from './src/i18n/LanguageContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 /**
@@ -12,8 +13,10 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <RootNavigator />
+      <LanguageProvider>
+        <StatusBar style="light" />
+        <RootNavigator />
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

@@ -2,19 +2,23 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CameraView } from 'expo-camera';
+import { AppShell } from '../components/common/AppShell';
+import { NavHeader } from '../components/common/NavHeader';
 import { PrimaryButton } from '../components/common/PrimaryButton';
+import { Card } from '../components/common/Card';
 import { CameraPreview } from '../components/tongue/CameraPreview';
 import { OvalMouthOverlay } from '../components/tongue/OvalMouthOverlay';
 import { AnalysisResultCard } from '../components/tongue/AnalysisResultCard';
 import { analyzeTongueMock } from '../services/tongueAnalysis';
-import { colors } from '../theme/colors';
+import { useI18n } from '../i18n/LanguageContext';
+import { colors, layout } from '../theme/colors';
 import { typography } from '../theme/typography';
 import type { TongueAnalysisResult } from '../types/analysis';
 import type { RootStackParamList } from '../navigation/types';
@@ -24,31 +28,28 @@ type Props = NativeStackScreenProps<RootStackParamList, 'TongueAnalysis'>;
 type AnalysisPhase = 'idle' | 'capturing' | 'analyzing' | 'done' | 'error';
 
 /**
- * Tongue Analysis screen
- *
- * Flow:
- *  1. Live front-camera preview + oval mouth guide
- *  2. "Analyze Tongue" captures a still (or uses a placeholder URI on failure)
- *  3. Mock service returns Normal / Check Recommended
- *
- * Swap `analyzeTongueMock` for a real endpoint when ready.
+ * Tongue Analysis — featured camera card with action anchored below viewport.
  */
 export function TongueAnalysisScreen(_props: Props) {
   const cameraRef = useRef<CameraView>(null);
   const [phase, setPhase] = useState<AnalysisPhase>('idle');
   const [result, setResult] = useState<TongueAnalysisResult | null>(null);
+  const [cameraGranted, setCameraGranted] = useState(false);
+  const { t } = useI18n();
 
   const isBusy = phase === 'capturing' || phase === 'analyzing';
 
   const handleAnalyze = useCallback(async () => {
     if (isBusy) return;
+    if (!cameraGranted) {
+      Alert.alert(t('tongueCameraRequired'), t('tongueCameraRequiredBody'));
+      return;
+    }
 
     setResult(null);
     setPhase('capturing');
 
     try {
-      // Capture a still for the (mock) pipeline.
-      // Real ML: upload this URI or stream frames to your model host.
       let imageUri = 'mock://tongue-capture-placeholder';
 
       try {
@@ -61,10 +62,7 @@ export function TongueAnalysisScreen(_props: Props) {
         }
       } catch {
         // Expo Go / simulator may fail capture — continue with placeholder URI
-        // so the mock analysis UI remains demoable.
-        console.warn(
-          '[TongueAnalysis] takePictureAsync failed; using placeholder URI for mock analysis.'
-        );
+        // so analysis UI remains demoable without a device camera.
       }
 
       setPhase('analyzing');
@@ -80,9 +78,9 @@ export function TongueAnalysisScreen(_props: Props) {
       setPhase('error');
       const message =
         error instanceof Error ? error.message : 'Unknown analysis error';
-      Alert.alert('Analysis failed', message);
+      Alert.alert(t('tongueAnalysisFailed'), message);
     }
-  }, [isBusy]);
+  }, [cameraGranted, isBusy, t]);
 
   const handleReset = useCallback(() => {
     setResult(null);
@@ -90,82 +88,97 @@ export function TongueAnalysisScreen(_props: Props) {
   }, []);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
-      <View style={styles.cameraShell}>
-        <CameraPreview ref={cameraRef} facing="front" />
-        <OvalMouthOverlay hint="Stick out your tongue and center it in the oval" />
+    <AppShell>
+      <NavHeader
+        title={t('tongueNavTitle')}
+        subtitle={t('tongueNavSubtitle')}
+      />
 
-        {phase === 'analyzing' ? (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator size="large" color={colors.primaryLight} />
-            <Text style={styles.loadingText}>Analyzing tongue posture…</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Card style={styles.mainCard} padded={false}>
+          <View style={styles.cameraStage}>
+            <CameraPreview
+              ref={cameraRef}
+              facing="front"
+              onPermissionChange={setCameraGranted}
+            />
+            <OvalMouthOverlay
+              visible={cameraGranted && phase !== 'analyzing'}
+              hint={t('tongueHint')}
+            />
+
+            {phase === 'analyzing' ? (
+              <View style={styles.loadingOverlay}>
+                <ActivityIndicator size="large" color={colors.primaryLight} />
+                <Text style={styles.loadingText}>{t('tongueAnalyzing')}</Text>
+              </View>
+            ) : null}
           </View>
-        ) : null}
-      </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>Tongue Analysis</Text>
-        <Text style={styles.panelBody}>
-          Align your face, then run a mock assessment. Results are placeholders
-          until an ML endpoint is connected.
-        </Text>
+          <View style={styles.actionBar}>
+            <Text style={styles.actionHint}>{t('tongueActionHint')}</Text>
+            <PrimaryButton
+              label={isBusy ? t('working') : t('analyzeTongue')}
+              loading={isBusy}
+              disabled={!cameraGranted && !isBusy}
+              onPress={handleAnalyze}
+              accessibilityHint={t('analyzeTongue')}
+            />
+            {result ? (
+              <PrimaryButton
+                label={t('analyzeAgain')}
+                variant="ghost"
+                onPress={handleReset}
+              />
+            ) : null}
+          </View>
+        </Card>
 
         {result ? <AnalysisResultCard result={result} /> : null}
-
-        <PrimaryButton
-          label={isBusy ? 'Working…' : 'Analyze Tongue'}
-          loading={isBusy}
-          onPress={handleAnalyze}
-          accessibilityHint="Captures a frame and runs mock tongue analysis"
-        />
-
-        {result ? (
-          <PrimaryButton
-            label="Analyze Again"
-            variant="ghost"
-            onPress={handleReset}
-          />
-        ) : null}
-      </View>
-    </SafeAreaView>
+      </ScrollView>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
+  content: {
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: 16,
+    paddingBottom: 32,
+    gap: 16,
   },
-  cameraShell: {
-    flex: 1.15,
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 20,
+  mainCard: {
     overflow: 'hidden',
+  },
+  cameraStage: {
+    width: '100%',
+    height: layout.cameraHeight,
+    backgroundColor: '#070D1C',
     position: 'relative',
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
+    zIndex: 30,
   },
   loadingText: {
     ...typography.subtitle,
-    color: colors.textOnPrimary,
-  },
-  panel: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
-    gap: 12,
-  },
-  panelTitle: {
-    ...typography.title,
     color: colors.text,
   },
-  panelBody: {
+  actionBar: {
+    padding: 20,
+    gap: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  actionHint: {
     ...typography.body,
     color: colors.textSecondary,
   },

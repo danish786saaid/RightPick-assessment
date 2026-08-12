@@ -1,39 +1,52 @@
 /**
- * RightPick design tokens — calm clinical palette for rehab assessment UI.
- * Swap or extend these when aligning with a final brand system.
+ * Dark clinical healthcare theme — deep navy surfaces with teal accents.
  */
 export const colors = {
-  // Brand / primary actions
-  primary: '#0F766E',
-  primaryDark: '#0D5C56',
-  primaryLight: '#14B8A6',
-  primaryMuted: '#CCFBF1',
+  // Accent teal
+  primary: '#00B4D8',
+  primaryDark: '#0096C7',
+  primaryLight: '#48CAE4',
+  primaryMuted: 'rgba(0, 180, 216, 0.16)',
+  primaryGlow: 'rgba(72, 202, 228, 0.35)',
 
-  // Surfaces
-  background: '#F0F7F6',
-  backgroundAlt: '#E2EEEC',
-  surface: '#FFFFFF',
-  surfaceElevated: '#FFFFFF',
+  // Surfaces (dark medical)
+  canvas: '#0B132B',
+  background: '#0B132B',
+  backgroundAlt: '#141C33',
+  surface: '#1C2541',
+  surfaceElevated: '#243056',
 
   // Text
-  text: '#0F172A',
-  textSecondary: '#475569',
-  textMuted: '#94A3B8',
-  textOnPrimary: '#FFFFFF',
+  text: '#F8FAFC',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textOnPrimary: '#0B132B',
 
   // Feedback
-  success: '#059669',
-  successMuted: '#D1FAE5',
-  warning: '#D97706',
-  warningMuted: '#FEF3C7',
-  danger: '#E11D48',
-  dangerMuted: '#FFE4E6',
+  success: '#34D399',
+  successMuted: 'rgba(52, 211, 153, 0.16)',
+  warning: '#FBBF24',
+  warningMuted: 'rgba(251, 191, 36, 0.16)',
+  danger: '#FB7185',
+  dangerMuted: 'rgba(251, 113, 133, 0.16)',
 
   // UI chrome
-  border: '#CBD5E1',
-  overlay: 'rgba(15, 23, 42, 0.55)',
-  cameraDim: 'rgba(15, 23, 42, 0.65)',
-  recording: '#E11D48',
+  border: 'rgba(148, 163, 184, 0.18)',
+  borderStrong: 'rgba(148, 163, 184, 0.28)',
+  overlay: 'rgba(11, 19, 43, 0.72)',
+  cameraDim: 'rgba(11, 19, 43, 0.68)',
+  recording: '#FB7185',
+  recordingGlow: 'rgba(251, 113, 133, 0.4)',
+  shadow: 'rgba(0, 0, 0, 0.35)',
+} as const;
+
+/** Full-bleed responsive layout; capped on very wide desktops. */
+export const layout = {
+  maxWidth: 800,
+  radius: 20,
+  radiusLg: 28,
+  screenPadding: 24,
+  cameraHeight: 420,
 } as const;
 
 export type ColorToken = keyof typeof colors;

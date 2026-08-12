@@ -3,23 +3,19 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { colors } from '../../theme/colors';
 
 interface WaveformPlaceholderProps {
-  /** Animate bars while recording. */
   active?: boolean;
   barCount?: number;
 }
 
 /**
- * Decorative waveform bars — placeholder until real metering
- * (`recording.getStatusAsync().metering`) drives bar heights.
- *
- * TODO (audio): map expo-av metering dB values → bar scale.
+ * Modern teal waveform visualizer for the speech card.
  */
 export function WaveformPlaceholder({
   active = false,
-  barCount = 24,
+  barCount = 28,
 }: WaveformPlaceholderProps) {
   const anims = useMemo(
-    () => Array.from({ length: barCount }, () => new Animated.Value(0.25)),
+    () => Array.from({ length: barCount }, () => new Animated.Value(0.22)),
     [barCount]
   );
   const loopRef = useRef<Animated.CompositeAnimation | null>(null);
@@ -28,7 +24,7 @@ export function WaveformPlaceholder({
     loopRef.current?.stop();
 
     if (!active) {
-      anims.forEach((a) => a.setValue(0.22));
+      anims.forEach((a) => a.setValue(0.18));
       return;
     }
 
@@ -36,13 +32,13 @@ export function WaveformPlaceholder({
       Animated.loop(
         Animated.sequence([
           Animated.timing(anim, {
-            toValue: 0.35 + ((i * 17) % 55) / 100,
-            duration: 280 + (i % 5) * 70,
+            toValue: 0.4 + ((i * 19) % 55) / 100,
+            duration: 260 + (i % 5) * 60,
             useNativeDriver: false,
           }),
           Animated.timing(anim, {
-            toValue: 0.2 + ((i * 11) % 30) / 100,
-            duration: 280 + (i % 4) * 60,
+            toValue: 0.18 + ((i * 13) % 28) / 100,
+            duration: 260 + (i % 4) * 55,
             useNativeDriver: false,
           }),
         ])
@@ -56,36 +52,52 @@ export function WaveformPlaceholder({
   }, [active, anims]);
 
   return (
-    <View style={styles.row} accessibilityLabel="Audio waveform placeholder">
-      {anims.map((anim, index) => (
-        <Animated.View
-          key={index}
-          style={[
-            styles.bar,
-            {
-              backgroundColor: active ? colors.primaryLight : colors.border,
-              height: anim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [8, 56],
-              }),
-            },
-          ]}
-        />
-      ))}
+    <View style={styles.frame} accessibilityLabel="Audio waveform visualizer">
+      <View style={styles.row}>
+        {anims.map((anim, index) => (
+          <Animated.View
+            key={index}
+            style={[
+              styles.bar,
+              {
+                backgroundColor: active
+                  ? colors.primaryLight
+                  : 'rgba(72, 202, 228, 0.28)',
+                height: anim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [8, 64],
+                }),
+              },
+            ]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  frame: {
+    width: '100%',
+    height: 84,
+    borderRadius: 16,
+    backgroundColor: colors.backgroundAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
   row: {
     height: 64,
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
   bar: {
-    width: 5,
+    width: 4,
     borderRadius: 3,
   },
 });

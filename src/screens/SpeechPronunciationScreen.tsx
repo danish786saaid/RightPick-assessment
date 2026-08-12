@@ -8,16 +8,18 @@ import {
   View,
 } from 'react-native';
 import { Audio } from 'expo-av';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AppShell } from '../components/common/AppShell';
+import { NavHeader } from '../components/common/NavHeader';
 import { PrimaryButton } from '../components/common/PrimaryButton';
-import { PromptCard } from '../components/speech/PromptCard';
+import { Card } from '../components/common/Card';
 import { RecordButton } from '../components/speech/RecordButton';
 import { WaveformPlaceholder } from '../components/speech/WaveformPlaceholder';
 import { EvaluationResultCard } from '../components/speech/EvaluationResultCard';
 import { SPEECH_PROMPTS } from '../constants/speechPrompts';
 import { evaluateSpeechMock } from '../services/speechEvaluation';
-import { colors } from '../theme/colors';
+import { useI18n } from '../i18n/LanguageContext';
+import { colors, layout } from '../theme/colors';
 import { typography } from '../theme/typography';
 import type { SpeechEvaluationResult } from '../types/analysis';
 import type { RootStackParamList } from '../navigation/types';
@@ -27,14 +29,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'SpeechPronunciation'>;
 type EvalPhase = 'idle' | 'recording' | 'evaluating' | 'done';
 
 /**
- * Speech Pronunciation screen
- *
- * Flow:
- *  1. Show a sample phrase prompt
- *  2. Record with expo-av (mic permission requested on first record)
- *  3. Mock evaluation → accuracy % + feedback
- *
- * Swap `evaluateSpeechMock` for a real ASR/scoring API when ready.
+ * Speech Pronunciation — unified prompt + recorder card.
  */
 export function SpeechPronunciationScreen(_props: Props) {
   const [promptIndex, setPromptIndex] = useState(0);
@@ -44,20 +39,19 @@ export function SpeechPronunciationScreen(_props: Props) {
   );
   const [result, setResult] = useState<SpeechEvaluationResult | null>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
+  const { t } = useI18n();
 
   const prompt = SPEECH_PROMPTS[promptIndex];
   const isRecording = phase === 'recording';
   const isEvaluating = phase === 'evaluating';
 
   useEffect(() => {
-    // Configure audio mode once for recording on iOS/Android.
     void Audio.setAudioModeAsync({
       allowsRecordingIOS: true,
       playsInSilentModeIOS: true,
     });
 
     return () => {
-      // Cleanup any in-flight recorder on unmount.
       const active = recordingRef.current;
       if (active) {
         void active.stopAndUnloadAsync().catch(() => undefined);
@@ -76,13 +70,10 @@ export function SpeechPronunciationScreen(_props: Props) {
     const requested = await Audio.requestPermissionsAsync();
     setPermissionGranted(requested.granted);
     if (!requested.granted) {
-      Alert.alert(
-        'Microphone required',
-        'Enable microphone access in Settings to run the pronunciation test.'
-      );
+      Alert.alert(t('micRequired'), t('micRequiredBody'));
     }
     return requested.granted;
-  }, []);
+  }, [t]);
 
   const startRecording = useCallback(async () => {
     const ok = await ensureMicPermission();
@@ -98,10 +89,10 @@ export function SpeechPronunciationScreen(_props: Props) {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Could not start recording';
-      Alert.alert('Recording error', message);
+      Alert.alert(t('recordingError'), message);
       setPhase('idle');
     }
-  }, [ensureMicPermission]);
+  }, [ensureMicPermission, t]);
 
   const stopAndEvaluate = useCallback(async () => {
     const recording = recordingRef.current;
@@ -116,7 +107,6 @@ export function SpeechPronunciationScreen(_props: Props) {
       const uri = recording.getURI();
       recordingRef.current = null;
 
-      // Real ML: upload `uri` + expected phrase to your speech API.
       const evaluation = await evaluateSpeechMock({
         uri: uri ?? 'mock://speech-recording-placeholder',
         durationMillis: status.durationMillis ?? null,
@@ -129,10 +119,10 @@ export function SpeechPronunciationScreen(_props: Props) {
       recordingRef.current = null;
       const message =
         error instanceof Error ? error.message : 'Evaluation failed';
-      Alert.alert('Evaluation error', message);
+      Alert.alert(t('evaluationError'), message);
       setPhase('idle');
     }
-  }, [prompt]);
+  }, [prompt, t]);
 
   const handleRecordPress = useCallback(() => {
     if (isEvaluating) return;
@@ -151,86 +141,124 @@ export function SpeechPronunciationScreen(_props: Props) {
   }, [isEvaluating, isRecording]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.title}>Speech Pronunciation</Text>
-        <Text style={styles.subtitle}>
-          Speak the phrase clearly into the microphone. Scoring is mocked for
-          this prototype.
-        </Text>
+    <AppShell>
+      <NavHeader
+        title={t('speechNavTitle')}
+        subtitle={t('speechNavSubtitle')}
+      />
 
-        <PromptCard
-          prompt={prompt}
-          index={promptIndex}
-          total={SPEECH_PROMPTS.length}
-        />
+      <View style={styles.body}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <Card style={styles.unifiedCard}>
+            <View style={styles.promptBlock}>
+              <Text style={styles.step}>
+                {t('promptOf', {
+                  current: promptIndex + 1,
+                  total: SPEECH_PROMPTS.length,
+                })}
+              </Text>
+              <Text style={styles.sayLabel}>{t('sayLabel')}</Text>
+              <Text style={styles.phrase}>{prompt.phrase}</Text>
+              {prompt.phoneticHint ? (
+                <Text style={styles.hint}>{prompt.phoneticHint}</Text>
+              ) : null}
+            </View>
 
-        <View style={styles.recorderCard}>
-          <WaveformPlaceholder active={isRecording} />
-          <RecordButton
-            isRecording={isRecording}
-            disabled={isEvaluating}
-            onPress={handleRecordPress}
+            <View style={styles.divider} />
+
+            <WaveformPlaceholder active={isRecording} />
+
+            <View style={styles.recorderBlock}>
+              <RecordButton
+                isRecording={isRecording}
+                disabled={isEvaluating}
+                onPress={handleRecordPress}
+              />
+              {permissionGranted === false ? (
+                <Text style={styles.permissionNote}>{t('micDenied')}</Text>
+              ) : null}
+            </View>
+
+            {isEvaluating ? (
+              <View style={styles.evaluating}>
+                <ActivityIndicator color={colors.primaryLight} />
+                <Text style={styles.evaluatingText}>{t('evaluating')}</Text>
+              </View>
+            ) : null}
+          </Card>
+
+          {result ? <EvaluationResultCard result={result} /> : null}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <PrimaryButton
+            label={t('nextPhrase')}
+            onPress={handleNextPrompt}
+            disabled={isRecording || isEvaluating}
           />
-          {permissionGranted === false ? (
-            <Text style={styles.permissionNote}>
-              Microphone permission denied — recording is unavailable.
-            </Text>
-          ) : null}
         </View>
-
-        {isEvaluating ? (
-          <View style={styles.evaluating}>
-            <ActivityIndicator color={colors.primary} />
-            <Text style={styles.evaluatingText}>Evaluating pronunciation…</Text>
-          </View>
-        ) : null}
-
-        {result ? <EvaluationResultCard result={result} /> : null}
-
-        <PrimaryButton
-          label="Next Phrase"
-          variant="secondary"
-          onPress={handleNextPrompt}
-          disabled={isRecording || isEvaluating}
-        />
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  body: {
     flex: 1,
-    backgroundColor: colors.background,
   },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
+  scrollContent: {
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: 16,
+    paddingBottom: 20,
     gap: 16,
+    flexGrow: 1,
   },
-  title: {
-    ...typography.title,
-    color: colors.text,
+  unifiedCard: {
+    gap: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
   },
-  subtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: -8,
-  },
-  recorderCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
+  promptBlock: {
     alignItems: 'center',
-    gap: 16,
+    gap: 8,
+  },
+  step: {
+    ...typography.label,
+    color: colors.primaryLight,
+    backgroundColor: colors.primaryMuted,
+    overflow: 'hidden',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    marginBottom: 4,
+  },
+  sayLabel: {
+    ...typography.subtitle,
+    color: colors.textSecondary,
+  },
+  phrase: {
+    fontSize: 36,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    color: colors.text,
+    textAlign: 'center',
+    lineHeight: 42,
+  },
+  hint: {
+    ...typography.caption,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  recorderBlock: {
+    alignItems: 'center',
+    gap: 8,
   },
   permissionNote: {
     ...typography.caption,
@@ -242,10 +270,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     justifyContent: 'center',
-    paddingVertical: 8,
   },
   evaluatingText: {
     ...typography.subtitle,
     color: colors.textSecondary,
+  },
+  footer: {
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
   },
 });
