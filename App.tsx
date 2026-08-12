@@ -1,0 +1,19 @@
+import React from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { RootNavigator } from './src/navigation/RootNavigator';
+
+/**
+ * RightPick — Stroke Assessment & Speech Rehab Prototype
+ *
+ * Entry point. Feature screens live under `src/screens`.
+ * Mock ML services (swap for real APIs) live under `src/services`.
+ */
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <RootNavigator />
+    </SafeAreaProvider>
+  );
+}
